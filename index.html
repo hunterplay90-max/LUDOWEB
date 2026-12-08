@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="classic">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ludo Arena — Habilidades &amp; Temas</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <canvas id="fx-canvas" class="fx-canvas" aria-hidden="true"></canvas>
+
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-badge">LUDO</span>
+        <div class="brand-text">
+          <h1>Ludo Arena</h1>
+          <span class="brand-sub">Edição Habilidades Especiais</span>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <div class="theme-switcher" role="group" aria-label="Selecionar tema visual">
+          <button type="button" class="theme-pill active" data-theme-choice="classic" title="Tema Clássico">🏛️ Clássico</button>
+          <button type="button" class="theme-pill" data-theme-choice="neon" title="Tema Neon Arcade">⚡ Neon</button>
+          <button type="button" class="theme-pill" data-theme-choice="wood" title="Tema Madeira Real">🪵 Madeira</button>
+        </div>
+        <button id="sound-toggle" class="btn btn-ghost" type="button" aria-label="Alternar som">
+          🔊 Som: Ligado
+        </button>
+        <button id="new-game-btn" class="btn btn-secondary" type="button">
+          Nova Partida
+        </button>
+      </div>
+    </header>
+
+    <main class="game-layout">
+      <section class="board-stage" aria-label="Tabuleiro de Ludo">
+        <div id="board-frame" class="board-frame">
+          <div id="board-grid" class="board-grid"></div>
+          <div id="pieces-layer" class="pieces-layer"></div>
+        </div>
+      </section>
+
+      <aside class="sidebar" aria-label="Painel de controle">
+        <div class="card turn-card">
+          <div class="card-header-row">
+            <div class="card-label">Vez Atual</div>
+            <span id="turn-counter" class="turn-counter">Turno 1</span>
+          </div>
+          <div id="turn-indicator" class="turn-indicator">
+            <span id="turn-dot" class="team-dot"></span>
+            <span id="turn-name">Vermelho (Você)</span>
+          </div>
+          <p id="status-text" class="status-text">Role o dado para começar!</p>
+
+          <div id="active-effects-bar" class="active-effects-bar hidden"></div>
+
+          <div id="target-cancel-bar" class="target-cancel-bar hidden">
+            <span id="target-prompt-text">Selecione um alvo no tabuleiro</span>
+            <button id="cancel-skill-btn" class="btn btn-ghost btn-xs" type="button">Cancelar</button>
+          </div>
+
+          <div class="dice-area">
+            <button id="dice-btn" class="dice-btn" type="button" aria-label="Rolar dado">
+              <div id="dice-face" class="dice-face" data-value="1">
+                <span class="pip"></span><span class="pip"></span><span class="pip"></span>
+                <span class="pip"></span><span class="pip"></span><span class="pip"></span>
+                <span class="pip"></span><span class="pip"></span><span class="pip"></span>
+              </div>
+            </button>
+            <span class="dice-hint">Clique no dado ou aperte <kbd>Espaço</kbd></span>
+          </div>
+        </div>
+
+        <div class="card skills-card">
+          <div class="card-header-row">
+            <div class="card-label">Suas Habilidades</div>
+            <span id="skills-count-badge" class="skills-count-badge">0/3</span>
+          </div>
+          <div id="skill-inventory" class="skill-inventory"></div>
+          <div id="skill-subpicker" class="skill-subpicker hidden"></div>
+        </div>
+
+        <div class="card scoreboard-card">
+          <div class="card-label">Placar &amp; Habilidades</div>
+          <ul id="scoreboard-list" class="scoreboard-list"></ul>
+        </div>
+
+        <div class="card log-card">
+          <div class="card-label">Últimas Jogadas</div>
+          <ul id="event-log" class="event-log"></ul>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Setup Modal -->
+  <div id="setup-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="setup-title">
+    <div class="modal-card setup-modal-card">
+      <h2 id="setup-title">Nova Partida de Ludo</h2>
+      <p class="modal-subtitle">Escolha sua cor, adversários e tema visual. Caia nas casas ★ para girar a Roleta de Habilidades!</p>
+
+      <div class="setup-group">
+        <label class="setup-label">Sua Cor</label>
+        <div class="color-picker" id="color-picker">
+          <button type="button" class="color-option selected" data-color="red">
+            <span class="swatch swatch-red"></span> Vermelho
+          </button>
+          <button type="button" class="color-option" data-color="green">
+            <span class="swatch swatch-green"></span> Verde
+          </button>
+          <button type="button" class="color-option" data-color="yellow">
+            <span class="swatch swatch-yellow"></span> Amarelo
+          </button>
+          <button type="button" class="color-option" data-color="blue">
+            <span class="swatch swatch-blue"></span> Azul
+          </button>
+        </div>
+      </div>
+
+      <div class="setup-group">
+        <label class="setup-label">Quantidade de BOTs</label>
+        <div class="bot-picker" id="bot-picker">
+          <button type="button" class="bot-option" data-bots="1">1 BOT (1v1)</button>
+          <button type="button" class="bot-option" data-bots="2">2 BOTs (3 times)</button>
+          <button type="button" class="bot-option selected" data-bots="3">3 BOTs (4 times)</button>
+        </div>
+      </div>
+
+      <div class="setup-group">
+        <label class="setup-label">Tema Visual</label>
+        <div class="theme-picker" id="theme-picker">
+          <button type="button" class="theme-option selected" data-theme-choice="classic">
+            <span class="theme-preview theme-preview-classic"></span>
+            <span>Clássico</span>
+          </button>
+          <button type="button" class="theme-option" data-theme-choice="neon">
+            <span class="theme-preview theme-preview-neon"></span>
+            <span>Neon Arcade</span>
+          </button>
+          <button type="button" class="theme-option" data-theme-choice="wood">
+            <span class="theme-preview theme-preview-wood"></span>
+            <span>Madeira Real</span>
+          </button>
+        </div>
+      </div>
+
+      <button id="start-game-btn" class="btn btn-primary btn-lg" type="button">
+        Começar Partida
+      </button>
+    </div>
+  </div>
+
+  <!-- Skill Roulette Modal -->
+  <div id="roulette-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="roulette-title">
+    <div class="modal-card roulette-card">
+      <div class="roulette-badge">★ CASA ESTRELA ★</div>
+      <h2 id="roulette-title">Roleta de Habilidades</h2>
+      <p id="roulette-subtitle" class="modal-subtitle">Girando para revelar seu poder...</p>
+
+      <div class="roulette-viewport">
+        <div class="roulette-pointer" aria-hidden="true">▼</div>
+        <div id="roulette-strip" class="roulette-strip"></div>
+      </div>
+
+      <div id="roulette-result" class="roulette-result hidden">
+        <div id="roulette-result-icon" class="roulette-result-icon"></div>
+        <div class="roulette-result-info">
+          <h3 id="roulette-result-name"></h3>
+          <p id="roulette-result-desc"></p>
+        </div>
+      </div>
+
+      <button id="roulette-close-btn" class="btn btn-primary btn-lg hidden" type="button">
+        Continuar
+      </button>
+    </div>
+  </div>
+
+  <!-- Victory Modal -->
+  <div id="win-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="win-title">
+    <div class="modal-card win-card">
+      <div class="win-trophy">🏆</div>
+      <h2 id="win-title">Vitória!</h2>
+      <p id="win-subtitle" class="modal-subtitle">O time venceu a partida!</p>
+      <div id="win-stats-summary" class="win-stats-summary"></div>
+      <button id="play-again-btn" class="btn btn-primary btn-lg" type="button">
+        Jogar Novamente
+      </button>
+    </div>
+  </div>
+
+  <script src="skills-catalog.js"></script>
+  <script src="game-engine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
