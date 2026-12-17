@@ -1329,7 +1329,7 @@ var ABILITIES = [
 ];
 
 /* ================= estado ================= */
-var cfg = {color:"red", bots:3, theme:"classico"};
+var cfg = {color:"red", bots:3, mode:"bots", theme:"classico"};
 var players = [], turn = 0, diceVal = 1, awaitingMove = false, movable = [];
 var rolling = false, gameOver = true, modalOpen = true, soundOn = true;
 var inventory = [], guaranteedSix = false, freezeNext = false, sixStreak = 0;
@@ -2267,9 +2267,11 @@ function celebrateStar(pl, idx, extra){
 function startGame(){
   var order = [];
   var startAt = COLORS.indexOf(cfg.color);
-  for(var i=0;i<=cfg.bots;i++) order.push(COLORS[(startAt+i)%4]);
+  var count = cfg.mode === "bots" ? (cfg.bots + 1) : (cfg.mode === "local2" ? 2 : cfg.mode === "local3" ? 3 : 4);
+  for(var i=0;i<count;i++) order.push(COLORS[(startAt+i)%4]);
   players = order.map(function(c,i){
-    return {color:c, isBot:i>0, pawns:[-1,-1,-1,-1], shield:false};
+    var isBot = cfg.mode === "bots" ? (i > 0) : (cfg.mode === "local2b2" ? (i === 1 || i === 3) : false);
+    return {color:c, isBot:isBot, pawns:[-1,-1,-1,-1], shield:false};
   });
   turn = 0; diceVal = 1; awaitingMove = false; movable = [];
   hasRolled = false; lastTurnKey = ""; started = true;
@@ -2280,7 +2282,8 @@ function startGame(){
     pawnEls[k].classList.remove("hop", "leap", "returning", "celebrate");
   });
   $("log").innerHTML = "";
-  log("Nova partida: <b>Tu ("+NAMES[cfg.color]+")</b> contra "+cfg.bots+" bot"+(cfg.bots>1?"s":"")+". Boa sorte!");
+  var modeDesc = cfg.mode === "bots" ? ("<b>Tu ("+NAMES[cfg.color]+")</b> contra "+cfg.bots+" bot"+(cfg.bots>1?"s":"")) : ("<b>Multiplayer Local</b> ("+players.map(function(p){return NAMES[p.color]+(p.isBot?" [BOT]":"");}).join(" · ")+")");
+  log("Nova partida: "+modeDesc+". Boa sorte!");
   hint("Rola o dado para começar!");
   pawnLayer.classList.add("morphing"); /* peões nascem na base, sem deslizar */
   render();
@@ -2582,8 +2585,19 @@ function renderSetup(){
     return {value:c, html:'<span class="dot '+c+'"></span>'+NAMES[c]};
   }), function(){return cfg.color;}, function(v){cfg.color=v;});
   optGroup($("botOpts"), [
-    {value:1, html:"1 BOT (1v1)"},{value:2, html:"2 BOTs (3 times)"},{value:3, html:"3 BOTs (4 times)"}
-  ], function(){return cfg.bots;}, function(v){cfg.bots=v;});
+    {value:"bots:1", html:"1 BOT (1v1)"},
+    {value:"bots:2", html:"2 BOTs (3 times)"},
+    {value:"bots:3", html:"3 BOTs (4 times)"},
+    {value:"local2", html:"Local 2P"},
+    {value:"local3", html:"Local 3P"},
+    {value:"local4", html:"Local 4P"},
+    {value:"local2b2", html:"Local 2P + 2 BOTs"}
+  ], function(){
+    return cfg.mode === "bots" ? ("bots:" + cfg.bots) : cfg.mode;
+  }, function(v){
+    if(String(v).indexOf("bots:") === 0){ cfg.mode = "bots"; cfg.bots = +v.split(":")[1]; }
+    else { cfg.mode = v; }
+  });
   optGroup($("themeOpts"), [
     {value:"classico", col:true, html:'<span class="swatch sw-classico"></span>Arena Real'},
     {value:"neon", col:true, html:'<span class="swatch sw-neon"></span>Neon Arcade'},
