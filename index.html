@@ -2087,7 +2087,7 @@ function renderPanel(){
         (p.shield ? '<span class="shield-badge" title="Escudo ativo">\ud83d\udee1\ufe0f</span>' : "") + '</div>' +
       '<div class="info">' +
         '<div class="name-row"><span class="nm">' + NAMES[p.color] + '</span>' +
-          '<span class="tag' + (p.isBot ? "" : " you") + '">' + (p.isBot ? "Bot" : "Tu") + '</span>' +
+          '<span class="tag' + (p.isBot ? "" : " you") + '">' + (p.label || (p.isBot ? "Bot" : "Tu")) + '</span>' +
           '<span class="turn-tag">VEZ</span></div>' +
         '<div class="bar"><i style="width:' + Math.round(prog/(56*4)*100) + '%"></i></div>' +
         '<div class="meta"><span class="meta-txt">' +
@@ -2269,9 +2269,11 @@ function startGame(){
   var startAt = COLORS.indexOf(cfg.color);
   var count = cfg.mode === "bots" ? (cfg.bots + 1) : (cfg.mode === "local2" ? 2 : cfg.mode === "local3" ? 3 : 4);
   for(var i=0;i<count;i++) order.push(COLORS[(startAt+i)%4]);
+  var humanNum = 0;
   players = order.map(function(c,i){
     var isBot = cfg.mode === "bots" ? (i > 0) : (cfg.mode === "local2b2" ? (i === 1 || i === 3) : false);
-    return {color:c, isBot:isBot, pawns:[-1,-1,-1,-1], shield:false};
+    var label = isBot ? "Bot" : (cfg.mode === "bots" ? "Tu" : ("P" + (++humanNum)));
+    return {color:c, isBot:isBot, label:label, pawns:[-1,-1,-1,-1], shield:false};
   });
   turn = 0; diceVal = 1; awaitingMove = false; movable = [];
   hasRolled = false; lastTurnKey = ""; started = true;
@@ -2318,7 +2320,7 @@ function rollDice(){
 function onRolled(){
   var pl = players[turn], token = moveToken;
   beep(diceVal===6 ? 880 : 440, .12);
-  log("<b>"+NAMES[pl.color]+(pl.isBot?" (Bot)":" (Tu)")+"</b> rolou <b>"+diceVal+"</b>.");
+  log("<b>"+NAMES[pl.color]+" ("+(pl.label || (pl.isBot?"Bot":"Tu"))+")</b> rolou <b>"+diceVal+"</b>.");
   if(diceVal === 6){ sixStreak++; } else sixStreak = 0;
   if(sixStreak >= 3){
     hint("Três 6 seguidos! A vez passa.");
